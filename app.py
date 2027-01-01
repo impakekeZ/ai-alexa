@@ -1,6 +1,7 @@
 import os
 import json
 import urllib.request
+import urllib.error
 from flask import Flask, request, jsonify
 
 app = Flask(__name__)
@@ -57,6 +58,9 @@ def alexa_webhook():
                 return build_response("I didn't catch that. What did you want to ask?", False, "Try asking again.")
             try:
                 answer = ask_gemini(query)
+            except urllib.error.HTTPError as e:
+                print("GEMINI HTTP ERROR:", e.code, e.read().decode("utf-8", errors="ignore"))
+                answer = f"Gemini returned error code {e.code}."
             except Exception as e:
                 print("GEMINI ERROR:", repr(e))
                 answer = "Sorry, I couldn't reach Helium right now."
@@ -68,4 +72,10 @@ def alexa_webhook():
         if name == "AMAZON.HelpIntent":
             return build_response("Just ask me a question starting with ask, tell me, or what is.", False)
 
-    return build_response("Got it.", True)
+        # Keep the session open for FallbackIntent or anything unrecognized
+        return build_response("I didn't catch that intent. Try saying, ask, followed by your question.", False)
+
+    if req_type == "SessionEndedRequest":
+        return build_response("", True)
+
+    return build_response("Say your question again.", False)
