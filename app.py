@@ -57,7 +57,8 @@ def alexa_webhook():
                 return build_response("I didn't catch that. What did you want to ask?", False, "Try asking again.")
             try:
                 answer = ask_gemini(query)
-            except Exception:
+            except Exception as e:
+                print("GEMINI ERROR:", repr(e))
                 answer = "Sorry, I couldn't reach Helium right now."
             return build_response(answer, False, "Anything else?")
 
